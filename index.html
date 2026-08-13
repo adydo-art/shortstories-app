@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stacks — a reading log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #14181f;
+    --bg-soft: #1b212b;
+    --wood: #241b12;
+    --wood-light: #34281a;
+    --card: #f4eedd;
+    --card-shadow: #0a0d12;
+    --ink: #241f18;
+    --muted: #7a7262;
+    --brass: #c89b3c;
+    --brass-deep: #8b6f2e;
+    --brass-bright: #e0b95c;
+    --green: #445d43;
+    --rule: #d9cfb2;
+    --danger: #a4462f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: radial-gradient(ellipse at top, #1c2330 0%, var(--bg) 55%, #0d1015 100%);
+    color: var(--card);
+    font-family: 'Source Serif 4', serif;
+    min-height: 100vh;
+  }
+
+  ::selection { background: var(--brass); color: #14181f; }
+
+  /* ---------- Header ---------- */
+  header {
+    padding: 48px 32px 28px;
+    text-align: center;
+    position: relative;
+  }
+
+  header::after {
+    content: "";
+    display: block;
+    width: 120px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--brass), transparent);
+    margin: 20px auto 0;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.28em;
+    font-size: 11px;
+    color: var(--brass);
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: clamp(36px, 6vw, 56px);
+    margin: 8px 0 6px;
+    color: #f4eedd;
+    letter-spacing: -0.01em;
+  }
+
+  header p.tagline {
+    color: #a49c8a;
+    font-size: 15px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .account-row {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #a49c8a;
+  }
+
+  /* ---------- Auth screen ---------- */
+  .auth-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 10px 24px 80px;
+  }
+
+  .auth-card {
+    background: var(--card);
+    color: var(--ink);
+    width: 100%;
+    max-width: 380px;
+    border-radius: 4px;
+    padding: 30px 30px 26px;
+    position: relative;
+    box-shadow: 0 20px 44px -18px var(--card-shadow), 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  .auth-card::before {
+    content: "";
+    position: absolute;
+    top: 14px; left: 50%;
+    transform: translateX(-50%);
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .auth-eyebrow {
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 14px 0 4px;
+  }
+
+  .auth-card h2 {
+    font-family: 'Fraunces', serif;
+    text-align: center;
+    font-size: 22px;
+    margin: 0 0 20px;
+  }
+
+  .auth-toggle {
+    display: flex;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .auth-toggle button {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    background: #ece5d0;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .auth-toggle button.active {
+    background: var(--ink);
+    color: var(--card);
+  }
+
+  .auth-error {
+    background: rgba(164,70,47,0.1);
+    border: 1px solid rgba(164,70,47,0.3);
+    color: var(--danger);
+    font-size: 13px;
+    padding: 9px 11px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .auth-error.show { display: block; }
+
+  .auth-notice {
+    background: rgba(68,93,67,0.1);
+    border: 1px solid rgba(68,93,67,0.3);
+    color: var(--green);
+    font-size: 13px;
+    padding: 9px 11px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .auth-notice.show { display: block; }
+
+  .auth-card .btn.primary {
+    width: 100%;
+    padding: 11px;
+    font-size: 13px;
+  }
+
+  .config-warning {
+    max-width: 480px;
+    margin: 0 auto 30px;
+    padding: 14px 18px;
+    border: 1px solid rgba(200,155,60,0.35);
+    background: rgba(200,155,60,0.08);
+    border-radius: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #e0b95c;
+    text-align: center;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 0;
+    max-width: 1180px;
+    margin: 0 auto 80px;
+    padding: 0 24px;
+  }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Drawer (theme sidebar) ---------- */
+  .drawer {
+    background: linear-gradient(180deg, var(--wood-light), var(--wood));
+    border: 1px solid #120d08;
+    border-radius: 6px;
+    padding: 18px 0;
+    height: fit-content;
+    box-shadow: inset 0 0 0 1px rgba(200,155,60,0.08), 0 20px 40px -20px rgba(0,0,0,0.6);
+  }
+
+  .drawer-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brass);
+    padding: 0 20px 14px;
+    border-bottom: 1px solid rgba(200,155,60,0.2);
+    margin-bottom: 6px;
+  }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 10px 20px;
+    color: #d9cfb2;
+    font-family: 'Source Serif 4', serif;
+    font-size: 14.5px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .tab::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.15s ease;
+  }
+
+  .tab:hover { background: rgba(200,155,60,0.08); color: #f4eedd; }
+
+  .tab.active {
+    background: rgba(200,155,60,0.14);
+    color: var(--brass-bright);
+  }
+  .tab.active::before { background: var(--brass); }
+
+  .tab .count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #776d59;
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    padding: 1px 7px;
+    min-width: 20px;
+    text-align: center;
+  }
+  .tab.active .count { color: var(--brass-bright); }
+
+  .drawer-empty {
+    padding: 10px 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #6b6252;
+  }
+
+  /* ---------- Main area ---------- */
+  .main {
+    padding: 8px 0 0 32px;
+  }
+  @media (max-width: 860px) {
+    .main { padding: 32px 0 0; }
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .view-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #f4eedd;
+  }
+  .view-title .sub {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-top: 4px;
+  }
+
+  .btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    border-radius: 4px;
+    border: 1px solid var(--brass-deep);
+    background: transparent;
+    color: var(--brass-bright);
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .btn:hover { background: var(--brass); color: #14181f; }
+  .btn.primary { background: var(--brass); color: #1a1408; font-weight: 500; }
+  .btn.primary:hover { background: var(--brass-bright); }
+  .btn.ghost { border-color: #3a4150; color: #a49c8a; }
+  .btn.ghost:hover { background: #232a37; color: #f4eedd; }
+  .btn.danger { border-color: var(--danger); color: #e28769; }
+  .btn.danger:hover { background: var(--danger); color: #fff2ec; }
+
+  .search {
+    font-family: 'Source Serif 4', serif;
+    background: #1b212b;
+    border: 1px solid #303846;
+    color: #f4eedd;
+    padding: 9px 12px;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 200px;
+  }
+  .search::placeholder { color: #5c6474; }
+
+  /* ---------- Cards grid ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 22px;
+  }
+
+  .card {
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 3px;
+    padding: 20px 20px 16px;
+    position: relative;
+    box-shadow: 0 14px 30px -14px var(--card-shadow), 0 1px 0 rgba(255,255,255,0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    min-height: 200px;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 36px -14px var(--card-shadow);
+  }
+
+  .card::before {
+    /* punch hole, like a real catalog card */
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .card-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 14px;
+    text-align: right;
+  }
+
+  .card h3 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 19px;
+    margin: 0 0 3px;
+    line-height: 1.25;
+  }
+
+  .card .author {
+    font-size: 13.5px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 12px;
+  }
+
+  .card .desc {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #40392c;
+    flex: 1;
+    margin-bottom: 14px;
+  }
+
+  .themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .theme-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    background: rgba(68,93,67,0.12);
+    color: var(--green);
+    border: 1px solid rgba(68,93,67,0.3);
+    border-radius: 10px;
+    padding: 3px 9px;
+    cursor: pointer;
+  }
+  .theme-chip:hover { background: rgba(68,93,67,0.22); }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    border-top: 1px dashed var(--rule);
+    padding-top: 12px;
+  }
+
+  .card-actions button {
+    background: none;
+    border: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    cursor: pointer;
+    text-transform: uppercase;
+    padding: 2px 0;
+  }
+  .card-actions button:hover { color: var(--ink); }
+  .card-actions button.del:hover { color: var(--danger); }
+
+  /* ---------- Theme group view ---------- */
+  .theme-group {
+    margin-bottom: 36px;
+  }
+  .theme-group-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    color: var(--brass-bright);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .theme-group-title .n {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #776d59;
+  }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6b7182;
+    border: 1px dashed #303846;
+    border-radius: 6px;
+  }
+  .empty p { font-size: 14px; margin: 6px 0 0; }
+  .empty .glyph { font-size: 28px; margin-bottom: 6px; opacity: 0.6; }
+
+  /* ---------- Modal ---------- */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,12,16,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    color: var(--ink);
+    width: 100%;
+    max-width: 480px;
+    border-radius: 6px;
+    padding: 28px 28px 22px;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.7);
+  }
+
+  .modal h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 21px;
+    margin: 0 0 18px;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input[type=text], .field textarea {
+    width: 100%;
+    font-family: 'Source Serif 4', serif;
+    font-size: 15px;
+    padding: 9px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: #fdfbf4;
+    color: var(--ink);
+    resize: vertical;
+  }
+  .field textarea { min-height: 90px; line-height: 1.5; }
+  .field input:focus, .field textarea:focus {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
+
+  .theme-input-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 8px;
+    background: #fdfbf4;
+  }
+  .theme-input-wrap input {
+    border: none;
+    background: none;
+    flex: 1;
+    min-width: 120px;
+    font-family: 'Source Serif 4', serif;
+    font-size: 14px;
+    padding: 3px 4px;
+  }
+  .theme-input-wrap input:focus { outline: none; }
+  .theme-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(68,93,67,0.14);
+    color: var(--green);
+    border-radius: 10px;
+    padding: 3px 6px 3px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+  .theme-pill button {
+    background: none; border: none; cursor: pointer;
+    color: var(--green); font-size: 13px; line-height: 1;
+    padding: 0 2px;
+  }
+  .field-hint {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--rule);
+  }
+
+  footer {
+    text-align: center;
+    padding: 30px 20px 60px;
+    color: #4d5568;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">A personal library, in cards</div>
+  <h1>Stacks</h1>
+  <p class="tagline">Every book gets a card. Every card gets its themes. Pull a tab to see what you've been reading about.</p>
+  <div class="account-row" id="accountRow" style="display:none;">
+    <span id="accountEmail"></span>
+    <button class="btn ghost" id="signOutBtn">Sign out</button>
+  </div>
+</header>
+
+<div id="configWarning" class="config-warning" style="display:none;">
+  Supabase isn't configured yet. Open <code>index.html</code> and fill in <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> near the top of the &lt;script&gt; tag. See README.md for the full setup.
+</div>
+
+<div class="auth-wrap" id="authWrap" style="display:none;">
+  <div class="auth-card">
+    <div class="auth-eyebrow">Library card required</div>
+    <h2 id="authHeading">Sign in</h2>
+    <div class="auth-toggle">
+      <button type="button" id="authTabSignin" class="active">Sign in</button>
+      <button type="button" id="authTabSignup">Create account</button>
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <div class="auth-notice" id="authNotice"></div>
+    <form id="authForm">
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" required autocomplete="email" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" required autocomplete="current-password" minlength="6" placeholder="At least 6 characters" />
+      </div>
+      <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
+    </form>
+  </div>
+</div>
+
+<div class="layout" id="appLayout" style="display:none;">
+  <aside class="drawer">
+    <div class="drawer-label">Theme index</div>
+    <div id="tabList"></div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <div class="view-title" id="viewTitle">All books<span class="sub" id="viewSub"></span></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <input class="search" id="searchInput" type="text" placeholder="Search title or author…" />
+        <button class="btn primary" id="addBtn">+ New card</button>
+      </div>
+    </div>
+
+    <div id="content"></div>
+  </main>
+</div>
+
+<footer>STACKS — synced to your own Supabase project, visible only to you</footer>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">New card</h2>
+    <form id="bookForm">
+      <div class="field">
+        <label for="fTitle">Title</label>
+        <input type="text" id="fTitle" required placeholder="The Cathedral" />
+      </div>
+      <div class="field">
+        <label for="fAuthor">Author</label>
+        <input type="text" id="fAuthor" required placeholder="Raymond Carver" />
+      </div>
+      <div class="field">
+        <label for="fDesc">Description</label>
+        <textarea id="fDesc" required placeholder="A couple's evening with a blind visitor becomes a lesson in really seeing."></textarea>
+      </div>
+      <div class="field">
+        <label for="fThemeInput">Themes</label>
+        <div class="theme-input-wrap" id="themeWrap">
+          <input type="text" id="fThemeInput" placeholder="Type a theme, press Enter" />
+        </div>
+        <div class="field-hint">Press Enter or comma after each theme. Add as many as you like.</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="saveBtn">Save card</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function() {
+  // =========================================================================
+  // CONFIG — fill these in with your own Supabase project's values.
+  // Project Settings → API in your Supabase dashboard.
+  // The anon key is meant to be public; Row Level Security (see README/
+  // supabase-setup.sql) is what actually keeps everyone's books private.
+  // =========================================================================
+  const SUPABASE_URL = 'https://hvsjimtdtuxrbgkayknk.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2c2ppbXRkdHV4cmJna2F5a25rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MDMzOTUsImV4cCI6MjEwMjE3OTM5NX0.LpZHxrHAKNqrs2Do8GKCDHCHNWZ9zhTe_PdtP4PzOs8';
+  // =========================================================================
+
+  if (!SUPABASE_URL || SUPABASE_URL === 'YOUR_SUPABASE_URL' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === 'YOUR_SUPABASE_ANON_KEY') {
+    document.getElementById('configWarning').style.display = 'block';
+    return;
+  }
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  /** @type {{id:string, title:string, author:string, description:string, themes:string[]}[]} */
+  let books = [];
+  let activeTheme = null; // null = "All books"
+  let editingId = null;
+  let draftThemes = [];
+  let searchQuery = '';
+  let currentUser = null;
+  let authMode = 'signin'; // 'signin' | 'signup'
+
+  function uid() {
+    return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  }
+
+  // ---------- Data access (Supabase) ----------
+  async function fetchBooks() {
+    const { data, error } = await sb
+      .from('books')
+      .select('id, title, author, description, themes, created_at')
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Failed to load books:', error);
+      alert('Could not load your books: ' + error.message);
+      return;
+    }
+    books = data || [];
+  }
+
+  async function insertBook(book) {
+    const { error } = await sb.from('books').insert({
+      title: book.title,
+      author: book.author,
+      description: book.description,
+      themes: book.themes,
+      user_id: currentUser.id
+    });
+    if (error) { alert('Could not save that card: ' + error.message); return false; }
+    return true;
+  }
+
+  async function updateBook(id, book) {
+    const { error } = await sb.from('books').update({
+      title: book.title,
+      author: book.author,
+      description: book.description,
+      themes: book.themes
+    }).eq('id', id);
+    if (error) { alert('Could not update that card: ' + error.message); return false; }
+    return true;
+  }
+
+  async function deleteBook(id) {
+    const { error } = await sb.from('books').delete().eq('id', id);
+    if (error) { alert('Could not delete that card: ' + error.message); return false; }
+    return true;
+  }
+
+  function allThemes() {
+    const map = new Map();
+    books.forEach(b => b.themes.forEach(t => {
+      map.set(t, (map.get(t) || 0) + 1);
+    }));
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ---------- Sidebar ----------
+  function renderTabs() {
+    const tabList = document.getElementById('tabList');
+    const themes = allThemes();
+    let html = '';
+
+    html += `<button class="tab ${activeTheme === null ? 'active' : ''}" data-theme="__all__">
+      <span>All books</span><span class="count">${books.length}</span>
+    </button>`;
+
+    if (themes.length === 0) {
+      html += `<div class="drawer-empty">No themes yet</div>`;
+    } else {
+      themes.forEach(([theme, count]) => {
+        html += `<button class="tab ${activeTheme === theme ? 'active' : ''}" data-theme="${escapeHtml(theme)}">
+          <span>${escapeHtml(theme)}</span><span class="count">${count}</span>
+        </button>`;
+      });
+    }
+    tabList.innerHTML = html;
+
+    tabList.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = btn.getAttribute('data-theme');
+        activeTheme = t === '__all__' ? null : t;
+        renderAll();
+      });
+    });
+  }
+
+  // ---------- Card template ----------
+  function cardHtml(book, index) {
+    const themeChips = book.themes.map(t =>
+      `<span class="theme-chip" data-theme="${escapeHtml(t)}">${escapeHtml(t)}</span>`
+    ).join('');
+    return `
+      <article class="card" data-id="${book.id}">
+        <div class="card-num">No. ${String(index + 1).padStart(3, '0')}</div>
+        <h3>${escapeHtml(book.title)}</h3>
+        <div class="author">${escapeHtml(book.author)}</div>
+        <div class="desc">${escapeHtml(book.description)}</div>
+        <div class="themes">${themeChips || '<span class="field-hint" style="margin:0;">No themes</span>'}</div>
+        <div class="card-actions">
+          <button class="edit" data-id="${book.id}">Edit</button>
+          <button class="del" data-id="${book.id}">Delete</button>
+        </div>
+      </article>
+    `;
+  }
+
+  function filteredBooks(list) {
+    if (!searchQuery) return list;
+    const q = searchQuery.toLowerCase();
+    return list.filter(b =>
+      b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
+    );
+  }
+
+  // ---------- Main content ----------
+  function renderContent() {
+    const content = document.getElementById('content');
+    const viewTitle = document.getElementById('viewTitle');
+    const viewSub = document.getElementById('viewSub');
+
+    if (activeTheme === null) {
+      viewTitle.childNodes[0].textContent = 'All books';
+      viewSub.textContent = books.length + (books.length === 1 ? ' card filed' : ' cards filed');
+
+      const list = filteredBooks(books);
+      if (list.length === 0) {
+        content.innerHTML = emptyState(books.length === 0 ? 'primary' : 'search');
+        bindEmptyAdd();
+        return;
+      }
+      content.innerHTML = `<div class="grid">${list.map((b, i) => cardHtml(b, i)).join('')}</div>`;
+    } else {
+      viewTitle.childNodes[0].textContent = activeTheme;
+      const matching = filteredBooks(books.filter(b => b.themes.includes(activeTheme)));
+      viewSub.textContent = matching.length + (matching.length === 1 ? ' card' : ' cards');
+      if (matching.length === 0) {
+        content.innerHTML = emptyState('theme');
+        return;
+      }
+      content.innerHTML = `<div class="grid">${matching.map((b, i) => cardHtml(b, i)).join('')}</div>`;
+    }
+
+    bindCardEvents();
+  }
+
+  function emptyState(kind) {
+    if (kind === 'primary') {
+      return `<div class="empty"><div class="glyph">&#128218;</div>
+        <strong>The drawer is empty.</strong>
+        <p>File your first card to start the index.</p></div>`;
+    }
+    if (kind === 'search') {
+      return `<div class="empty"><div class="glyph">&#128269;</div>
+        <strong>No cards match that search.</strong>
+        <p>Try a different title or author.</p></div>`;
+    }
+    return `<div class="empty"><div class="glyph">&#128209;</div>
+      <strong>No cards under this theme yet.</strong>
+      <p>Edit a card and add it here.</p></div>`;
+  }
+
+  function bindEmptyAdd() {}
+
+  function bindCardEvents() {
+    document.querySelectorAll('.theme-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        activeTheme = chip.getAttribute('data-theme');
+        renderAll();
+      });
+    });
+    document.querySelectorAll('.card-actions .edit').forEach(btn => {
+      btn.addEventListener('click', () => openModal(btn.getAttribute('data-id')));
+    });
+    document.querySelectorAll('.card-actions .del').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const book = books.find(b => b.id === id);
+        if (!book || !confirm(`Remove "${book.title}" from the stacks?`)) return;
+        btn.disabled = true;
+        const ok = await deleteBook(id);
+        if (ok) {
+          books = books.filter(b => b.id !== id);
+          renderAll();
+        } else {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderContent();
+  }
+
+  // ---------- Modal / form ----------
+  const overlay = document.getElementById('overlay');
+  const modalTitle = document.getElementById('modalTitle');
+  const form = document.getElementById('bookForm');
+  const themeInput = document.getElementById('fThemeInput');
+  const themeWrap = document.getElementById('themeWrap');
+
+  function openModal(id) {
+    editingId = id || null;
+    if (editingId) {
+      const book = books.find(b => b.id === editingId);
+      modalTitle.textContent = 'Edit card';
+      document.getElementById('fTitle').value = book.title;
+      document.getElementById('fAuthor').value = book.author;
+      document.getElementById('fDesc').value = book.description;
+      draftThemes = [...book.themes];
+    } else {
+      modalTitle.textContent = 'New card';
+      form.reset();
+      draftThemes = [];
+    }
+    renderThemePills();
+    overlay.classList.add('open');
+    document.getElementById('fTitle').focus();
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    editingId = null;
+    draftThemes = [];
+    themeInput.value = '';
+  }
+
+  function renderThemePills() {
+    themeWrap.querySelectorAll('.theme-pill').forEach(el => el.remove());
+    draftThemes.forEach(t => {
+      const pill = document.createElement('span');
+      pill.className = 'theme-pill';
+      pill.innerHTML = `${escapeHtml(t)} <button type="button" aria-label="Remove ${escapeHtml(t)}">&times;</button>`;
+      pill.querySelector('button').addEventListener('click', () => {
+        draftThemes = draftThemes.filter(x => x !== t);
+        renderThemePills();
+      });
+      themeWrap.insertBefore(pill, themeInput);
+    });
+  }
+
+  function addDraftTheme(raw) {
+    const t = raw.trim();
+    if (!t) return;
+    if (!draftThemes.some(x => x.toLowerCase() === t.toLowerCase())) {
+      draftThemes.push(t);
+      renderThemePills();
+    }
+    themeInput.value = '';
+  }
+
+  themeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addDraftTheme(themeInput.value);
+    } else if (e.key === 'Backspace' && themeInput.value === '' && draftThemes.length) {
+      draftThemes.pop();
+      renderThemePills();
+    }
+  });
+  themeInput.addEventListener('blur', () => {
+    if (themeInput.value.trim()) addDraftTheme(themeInput.value);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (themeInput.value.trim()) addDraftTheme(themeInput.value);
+
+    const title = document.getElementById('fTitle').value.trim();
+    const author = document.getElementById('fAuthor').value.trim();
+    const description = document.getElementById('fDesc').value.trim();
+
+    if (!title || !author || !description) return;
+
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+
+    const payload = { title, author, description, themes: [...draftThemes] };
+    let ok;
+    if (editingId) {
+      ok = await updateBook(editingId, payload);
+    } else {
+      ok = await insertBook(payload);
+    }
+
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Save card';
+
+    if (!ok) return;
+
+    await fetchBooks();
+    closeModal();
+    renderAll();
+  });
+
+  document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('cancelBtn').addEventListener('click', closeModal);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal(); });
+
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderContent();
+  });
+
+  // ---------- Auth screen ----------
+  const authWrap = document.getElementById('authWrap');
+  const appLayout = document.getElementById('appLayout');
+  const accountRow = document.getElementById('accountRow');
+  const authForm = document.getElementById('authForm');
+  const authError = document.getElementById('authError');
+  const authNotice = document.getElementById('authNotice');
+  const authTabSignin = document.getElementById('authTabSignin');
+  const authTabSignup = document.getElementById('authTabSignup');
+  const authHeading = document.getElementById('authHeading');
+  const authSubmit = document.getElementById('authSubmit');
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    authError.classList.remove('show');
+    authNotice.classList.remove('show');
+    if (mode === 'signin') {
+      authTabSignin.classList.add('active');
+      authTabSignup.classList.remove('active');
+      authHeading.textContent = 'Sign in';
+      authSubmit.textContent = 'Sign in';
+      document.getElementById('authPassword').setAttribute('autocomplete', 'current-password');
+    } else {
+      authTabSignup.classList.add('active');
+      authTabSignin.classList.remove('active');
+      authHeading.textContent = 'Create your library card';
+      authSubmit.textContent = 'Create account';
+      document.getElementById('authPassword').setAttribute('autocomplete', 'new-password');
+    }
+  }
+
+  authTabSignin.addEventListener('click', () => setAuthMode('signin'));
+  authTabSignup.addEventListener('click', () => setAuthMode('signup'));
+
+  authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authError.classList.remove('show');
+    authNotice.classList.remove('show');
+
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+
+    authSubmit.disabled = true;
+    const previousLabel = authSubmit.textContent;
+    authSubmit.textContent = authMode === 'signin' ? 'Signing in…' : 'Creating account…';
+
+    try {
+      if (authMode === 'signin') {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        // onAuthStateChange will pick up the new session and boot the app.
+      } else {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        if (data.session) {
+          // Email confirmations are off in this project — signed in immediately.
+        } else {
+          authNotice.textContent = 'Account created. Check your email for a confirmation link, then sign in.';
+          authNotice.classList.add('show');
+          setAuthMode('signin');
+        }
+      }
+    } catch (err) {
+      authError.textContent = err.message || 'Something went wrong.';
+      authError.classList.add('show');
+    } finally {
+      authSubmit.disabled = false;
+      authSubmit.textContent = previousLabel;
+    }
+  });
+
+  document.getElementById('signOutBtn').addEventListener('click', async () => {
+    await sb.auth.signOut();
+  });
+
+  async function showApp(user) {
+    currentUser = user;
+    authWrap.style.display = 'none';
+    appLayout.style.display = '';
+    accountRow.style.display = 'flex';
+    document.getElementById('accountEmail').textContent = user.email;
+    await fetchBooks();
+    renderAll();
+  }
+
+  function showAuth() {
+    currentUser = null;
+    books = [];
+    appLayout.style.display = 'none';
+    accountRow.style.display = 'none';
+    authWrap.style.display = 'flex';
+    authForm.reset();
+    setAuthMode('signin');
+  }
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session && session.user) {
+      showApp(session.user);
+    } else {
+      showAuth();
+    }
+  });
+
+  // Initial check in case a session already exists (e.g. page refresh).
+  sb.auth.getSession().then(({ data }) => {
+    if (data.session && data.session.user) {
+      showApp(data.session.user);
+    } else {
+      showAuth();
+    }
+  });
+})();
+</script>
+</body>
+</html>
